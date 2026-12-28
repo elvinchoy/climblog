@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040d1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="每日系統任務">
+<title>系統每日打卡 · Daily Quest</title>
+<link id="favicon" rel="icon" type="image/svg+xml" href="">
+<link id="appleIcon" rel="apple-touch-icon" href="">
+<style>
+:root{
+  --bg:#040d1e; --panel:rgba(18,36,77,.92); --cyan:#59d9ff; --cyan-dim:rgba(89,217,255,.35);
+  --green:#40f28c; --red:#ff525c; --purple:#8c5cf5; --gold:#ffd14d; --text:#f3f7ff; --muted:rgba(243,247,255,.62);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; background:radial-gradient(ellipse at 50% 0%, #123564 0%, #071830 55%, #040d1e 100%) fixed; color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans CJK TC",sans-serif; min-height:100vh;}
+body{font-size:16px; line-height:1.45;}
+a{color:var(--cyan); text-decoration:none;}
+button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+input,textarea,select{font-family:inherit; font-size:16px; color:#fff; background:rgba(0,0,0,.34); border:1px solid rgba(89,217,255,.35); border-radius:7px; padding:9px 10px; outline:none; width:100%;}
+input:focus,textarea:focus{border-color:var(--cyan); box-shadow:0 0 8px rgba(89,217,255,.25);}
+input[type="date"],input[type="time"]{color-scheme:dark; width:auto; padding:6px 8px;}
+.wrap{max-width:680px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px 120px;}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+.cyan{color:var(--cyan);} .gold{color:var(--gold);} .green{color:var(--green);} .red{color:var(--red);} .purple{color:var(--purple);} .muted{color:var(--muted);}
+.panel{background:var(--panel); border:1.5px solid rgba(89,217,255,.78); border-radius:8px; padding:14px; box-shadow:0 0 14px rgba(89,217,255,.18);}
+.panel-tight{background:rgba(18,36,77,.82); border:1px solid rgba(89,217,255,.4); border-radius:8px; padding:11px 12px;}
+.slim-card{background:rgba(18,36,77,.8); border:1px solid rgba(89,217,255,.45); border-radius:8px; padding:10px 12px;}
+.row{display:flex; align-items:center; gap:10px;}
+.between{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.spacer{flex:1;}
+.mt6{margin-top:6px;} .mt8{margin-top:8px;} .mt10{margin-top:10px;} .mt12{margin-top:12px;} .mt14{margin-top:14px;} .mt16{margin-top:16px;} .mt20{margin-top:20px;}
+.small{font-size:13px;} .tiny{font-size:11.5px;} .bold{font-weight:700;}
+.quest-title{font-size:17px; font-weight:700; color:#fff;}
+.pill{font-size:12px; font-weight:700; padding:4px 9px; border-radius:5px; color:#000; white-space:nowrap;}
+.pill.green{background:var(--green); color:#04180c;} .pill.red{background:var(--red); color:#1b0306;} .pill.purple{background:var(--purple); color:#fff;}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:7px; border-radius:8px; font-weight:700; font-size:15px; padding:11px 14px; transition:opacity .15s;}
+.btn:active{opacity:.75;}
+.btn-cyan{background:var(--cyan); color:#041220; width:100%;}
+.btn-green{background:var(--green); color:#04180c; width:100%;}
+.btn-rest{background:rgba(140,92,245,.16); border:1px solid rgba(140,92,245,.75); color:var(--purple); width:100%; padding:9px 12px; font-size:14px;}
+.btn-rest.active{background:var(--purple); color:#fff;}
+.btn-outline{background:rgba(89,217,255,.1); border:1px solid rgba(89,217,255,.5); color:var(--cyan); padding:8px 12px; font-size:14px;}
+.btn-ghost{color:var(--cyan); font-size:14px; font-weight:700; padding:6px 8px;}
+.btn-danger{color:var(--red); font-size:13px; margin:0 auto; display:block; padding:8px;}
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+.cal-w{font-size:11px; text-align:center; color:var(--muted);}
+.cal-cell{height:32px; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:13px; font-variant-numeric:tabular-nums; position:relative;}
+.cal-cell.mini{height:21px; font-size:10.5px;}
+.cal-cell.clickable{cursor:pointer;}
+.cal-cell.clickable:active{outline:2px solid var(--cyan); outline-offset:1px;}
+.switch{position:relative; width:46px; height:26px; flex:none;}
+.switch input{opacity:0; width:0; height:0;}
+.switch .slider{position:absolute; inset:0; background:#334155; border-radius:20px; transition:.2s;}
+.switch .slider:before{content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s;}
+.switch input:checked + .slider{background:var(--cyan);}
+.switch input:checked + .slider:before{transform:translateX(20px);}
+.progress{height:6px; background:rgba(255,255,255,.12); border-radius:6px; overflow:hidden; flex:1;}
+.progress > div{height:100%; background:var(--cyan);}
+.progress.gold > div{background:var(--gold);}
+.badge-rank{font-size:12px; font-weight:700; color:var(--gold); border:1px solid rgba(255,209,77,.6); background:rgba(255,209,77,.12); border-radius:5px; padding:3px 7px; white-space:nowrap;}
+.seg{display:grid; grid-template-columns:repeat(3,1fr); background:rgba(20,28,48,.8); border-radius:9px; padding:3px; gap:3px;}
+.seg button{padding:8px 4px; font-size:13px; font-weight:600; border-radius:7px; color:var(--muted);}
+.seg button.on{background:#3a465e; color:#fff;}
+.tabbar{position:fixed; left:0; right:0; bottom:0; z-index:20; background:rgba(7,18,40,.94); backdrop-filter:blur(12px); border-top:1px solid rgba(89,217,255,.3); padding-bottom:env(safe-area-inset-bottom);}
+.tabbar-in{max-width:680px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr;}
+.tab-btn{display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 0 10px; font-size:14px; font-weight:700; color:var(--muted);}
+.tab-btn.active{color:var(--cyan);}
+.overlay{position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:60; display:flex; align-items:center; justify-content:center; padding:20px;}
+.dialog{width:100%; max-width:380px; background:#0e2450; border:1.5px solid var(--cyan); border-radius:10px; padding:18px; box-shadow:0 0 30px rgba(89,217,255,.3); max-height:88vh; overflow-y:auto;}
+.reward-dialog{width:100%; max-width:340px; background:#102956; border:2px solid var(--cyan); border-radius:10px; padding:22px 20px; text-align:center; box-shadow:0 0 36px rgba(89,217,255,.45);}
+.reward-dialog.ach{border-color:var(--gold); box-shadow:0 0 36px rgba(255,209,77,.4);}
+.back-btn{display:inline-flex; align-items:center; gap:4px; color:var(--cyan); font-size:15px; font-weight:700; padding:6px 10px; border-radius:20px; background:rgba(18,36,77,.7); border:1px solid rgba(89,217,255,.35); margin-bottom:12px;}
+.divider{height:1px; background:rgba(89,217,255,.25); border:none; margin:4px 0;}
+.sub-box{background:rgba(0,0,0,.2); border:1px solid rgba(89,217,255,.28); border-radius:8px; padding:10px;}
+.sub-row-item{padding:8px 0; border-bottom:1px dashed rgba(255,255,255,.08);}
+.sub-row-item:last-child{border-bottom:none;}
+.banner{position:fixed; top:calc(12px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:90; background:#102e5e; border:1.5px solid var(--cyan); color:#fff; border-radius:10px; padding:12px 16px; box-shadow:0 6px 24px rgba(0,0,0,.45); max-width:92vw; width:380px; font-size:14px;}
+.icon-inline{vertical-align:-3px; display:inline-block;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="reward-root"></div>
+<div id="banner-root"></div>
+<script>
+// ==================== 工具與圖示 ====================
+const $ = (id) => document.getElementById(id);
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uuid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2)); }
+function pad2(n){ return String(n).padStart(2, '0'); }
+function dayKey(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+function dateFromKey(k){ const p = String(k).split('-').map(Number); return new Date(p[0], (p[1]||1)-1, p[2]||1); }
+function startOfDay(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function zhDateStr(d){ return d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日'; }
+function todayKey(){ return dayKey(new Date()); }
+function numStr(v){ return Number.isInteger(v) ? String(v) : Number(v).toFixed(1); }
+function isSubDone(item){ const v = item.records[todayKey()] || 0; return item.target > 0 ? v >= item.target : v > 0; }
+
+const ICONS = {
+  home:'<path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 5H4.5v2A3.5 3.5 0 0 0 8 10.5M16 5h3.5v2A3.5 3.5 0 0 1 16 10.5M12 13v4m-3.5 2.5h7"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 21h4"/>',
+  warn:'<path d="M12 3.5L2.5 20h19L12 3.5z"/><path d="M12 9.5v5m0 2.2v.2"/>',
+  pencil:'<path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16l-1 4z"/>',
+  share:'<path d="M12 15V3m0 0L8 7m4-4l4 4"/><path d="M5 12v8h14v-8"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  left:'<path d="M14.5 5l-7 7 7 7"/>',
+  right:'<path d="M9.5 5l7 7-7 7"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  coffee:'<path d="M5 8h11v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8z"/><path d="M16 9h2a2.5 2.5 0 0 1 0 5h-2M4 21h13"/>',
+  seal:'<circle cx="12" cy="10" r="6"/><path d="M8.5 10l2.5 2.5 4.5-5M9 15.5L8 22l4-2 4 2-1-6.5"/>',
+  up:'<circle cx="12" cy="12" r="9"/><path d="M12 16V8m0 0l-4 4m4-4l4 4"/>'
+};
+function icon(name, size=20, color='currentColor'){
+  return '<svg class="icon-inline" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[name]||ICONS.seal)+'</svg>';
+}
+
+// ==================== 狀態與本機儲存 ====================
+const K = {
+  name:'dq_playerName_v1', quests:'dq_quests_v1', mini:'dq_showMini_v1',
+  rMode:'dq_rMode_v1', rMin:'dq_rMin_v1', ach:'dq_unlockedAch_v1', achInit:'dq_achInit_v1'
+};
+let playerName = localStorage.getItem(K.name) || '';
+let quests = loadQuests();
+let showMini = localStorage.getItem(K.mini) !== '0';
+let reminderMode = localStorage.getItem(K.rMode) || 'off';
+let reminderMinutes = parseInt(localStorage.getItem(K.rMin) || '1260', 10);
+let unlockedIds = new Set(JSON.parse(localStorage.getItem(K.ach) || '[]'));
+
+let tab = 'home', view = 'home', detailId = null, monthOffset = 0;
+let showStartAdjuster = false, draftStartDate = '';
+let modal = null, sharePreviewData = null, noticeQueue = [], activeNotice = null;
+
+function loadQuests(){
+  try{ const v = JSON.parse(localStorage.getItem(K.quests) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; }
+}
+function saveQuests(){ localStorage.setItem(K.quests, JSON.stringify(quests)); }
+function saveUnlocked(){ localStorage.setItem(K.ach, JSON.stringify(Array.from(unlockedIds))); }
+
+const ACHIEVEMENTS = [
+  {title:'初試身手', days:3}, {title:'七日試煉', days:7}, {title:'月度覺醒', days:30},
+  {title:'季度超越', days:90}, {title:'半年修行', days:180}, {title:'年度傳說', days:365}
+];
+
+// ==================== 計算邏輯（與 iOS 版一致） ====================
+function isCheckedToday(q){ return q.dates.includes(todayKey()); }
+function isRestToday(q){ return q.restDates.includes(todayKey()); }
+function isHandledToday(q){ return isCheckedToday(q) || isRestToday(q); }
+
+function currentStreak(q){
+  const checked = new Set(q.dates), rests = new Set(q.restDates);
+  let day = startOfDay(new Date());
+  if(!checked.has(dayKey(day)) && !rests.has(dayKey(day))) day.setDate(day.getDate()-1);
+  let count = 0;
+  while(true){
+    const k = dayKey(day);
+    if(checked.has(k)) count++;
+    else if(rests.has(k)) { /* 橋接 */ }
+    else break;
+    day.setDate(day.getDate()-1);
+  }
+  return count;
+}
+
+function maxStreak(q){
+  const checked = new Set(q.dates), rests = new Set(q.restDates);
+  const all = Array.from(new Set([...q.dates, ...q.restDates])).sort();
+  if(!all.length) return 0;
+  let cur = dateFromKey(all[0]);
+  const end = dateFromKey(all[all.length-1]);
+  let best = 0, run = 0;
+  while(cur <= end){
+    const k = dayKey(cur);
+    if(checked.has(k)){ run++; if(run > best) best = run; }
+    else if(rests.has(k)) { }
+    else run = 0;
+    cur.setDate(cur.getDate()+1);
+  }
+  return best;
+}
+
+function computeBestStreak(){
+  let m = 0;
+  for(const q of quests){ const s = maxStreak(q); if(s > m) m = s; }
+  return m;
+}
+
+function computeTotalEXP(list){
+  if(!list.length) return 0;
+  const total = list.reduce((s,q) => s + q.dates.length, 0);
+  let common = new Set([...list[0].dates, ...list[0].restDates]);
+  for(let i=1;i<list.length;i++){
+    const s = new Set([...list[i].dates, ...list[i].restDates]);
+    common = new Set(Array.from(common).filter(x => s.has(x)));
+  }
+  return total * 20 + common.size * 30;
+}
+
+function levelInfo(total){
+  let lv = 1, exp = Math.max(0, total), need = 100;
+  while(exp >= need){ exp -= need; lv++; need = 100 + (lv-1)*50; }
+  return {level:lv, into:exp, need:need};
+}
+
+function rankLetter(lv){
+  if(lv < 5) return 'E'; if(lv < 10) return 'D'; if(lv < 20) return 'C';
+  if(lv < 30) return 'B'; if(lv < 40) return 'A'; return 'S';
+}
+
+function countThisMonth(dates){
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth()+1;
+  return dates.filter(k => { const d = dateFromKey(k); return d.getFullYear()===y && (d.getMonth()+1)===m; }).length;
+}
+
+function todayStatus(q){
+  if(isCheckedToday(q)) return {text:'今日已打卡', short:'已打卡', cls:'green', color:'#40f28c'};
+  if(isRestToday(q)) return {text:'今日休息日', short:'休息日', cls:'purple', color:'#8c5cf5'};
+  return {text:'今日未打卡', short:'未打卡', cls:'red', color:'#ff525c'};
+}
+
+// ==================== 月曆 HTML ====================
+function calendarHTML(q, monthDate, mini, interactive){
+  const cal = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+  const firstWeekday = cal.getDay(); // 0=日
+  const daysInMonth = new Date(cal.getFullYear(), cal.getMonth()+1, 0).getDate();
+  const datesSet = new Set(q.dates), restSet = new Set(q.restDates);
+  const today = startOfDay(new Date());
+  const createdDay = startOfDay(new Date(q.createdAt));
+
+  let h = '<div class="cal-grid">';
+  for(const w of ['日','一','二','三','四','五','六']) h += '<div class="cal-w">'+w+'</div>';
+  for(let i=0;i<firstWeekday;i++) h += '<div></div>';
+  for(let d=1; d<=daysInMonth; d++){
+    const dt = new Date(cal.getFullYear(), cal.getMonth(), d);
+    const k = dayKey(dt);
+    const beforeCreated = dt < createdDay;
+    const isPast = dt < today, isToday = dt.getTime() === today.getTime();
+    const isFuture = dt > today;
+    const checked = datesSet.has(k), isRest = restSet.has(k);
+    const redApp = isPast && !beforeCreated && !checked && !isRest;
+    const tappable = interactive && !beforeCreated && !isFuture;
+    let bg = '', color = 'rgba(243,247,255,.3)', border = 'border:none;', weight = '400';
+    if(checked){ bg = 'background:#40f28c;'; color = '#04180c'; weight = '700'; }
+    else if(isRest){ bg = 'background:#8c5cf5;'; color = '#ffffff'; weight = '700'; }
+    else if(redApp){ bg = 'background:#ff525c;'; color = '#1b0306'; weight = '700'; }
+    else if(isToday){ border = 'border:1.5px solid #ffffff;'; color = '#ffffff'; }
+    else if(!isFuture && !beforeCreated){ color = '#ffffff'; }
+    h += '<div class="cal-cell '+(mini?'mini ':'')+(tappable?'clickable':'')+'" style="'+bg+'color:'+color+';'+border+'font-weight:'+weight+'"'+
+      (tappable ? ' data-action="openDayEdit" data-key="'+k+'"' : '')+'>'+d+'</div>';
+  }
+  h += '</div>';
+  return h;
+}
+
+// ==================== 主頁 / 詳情 / 成就 頁面渲染 ====================
+function renderApp(){
+  let html = '<div class="wrap">';
+  if(view === 'detail') html += renderDetail();
+  else if(tab === 'achievements') html += renderAchievements();
+  else html += renderHome();
+  html += '</div>';
+  html += '<nav class="tabbar"><div class="tabbar-in">'+
+    '<button class="tab-btn '+(tab==='home' && view==='home' ? 'active':'')+'" data-action="goHomeTab">'+icon('home',18)+' 主頁</button>'+
+    '<button class="tab-btn '+(tab==='achievements' ? 'active':'')+'" data-action="goAchTab">'+icon('trophy',18)+' 成就</button>'+
+    '</div></nav>';
+  $('app').innerHTML = html;
+}
+
+function renderHome(){
+  const totalEXP = computeTotalEXP(quests);
+  const lv = levelInfo(totalEXP);
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? '早安' : (hour < 18 ? '午安' : '晚上好');
+
+  let h = '';
+  // 精簡問候
+  h += '<div class="between">'+
+    '<div class="mono tiny bold cyan" style="letter-spacing:.08em">▲ SYSTEM</div>'+
+    '<button class="btn-ghost tiny" data-action="editName" aria-label="更改名字">✎ 更改名字</button></div>'+
+    '<div style="font-size:21px;font-weight:800;margin-top:2px">'+esc(greet)+'，'+esc(playerName || '挑戰者')+'</div>';
+
+  // 超薄玩家狀態橫條
+  const pct = Math.min(100, Math.round(lv.into/lv.need*100));
+  h += '<div class="slim-card mt12"><div class="row">'+
+    '<span class="bold small">LV. '+lv.level+'</span>'+
+    '<span class="badge-rank">RANK '+rankLetter(lv.level)+'</span>'+
+    '<div class="progress"><div style="width:'+pct+'%"></div></div>'+
+    '<span class="mono tiny cyan">'+lv.into+'/'+lv.need+'</span>'+
+    '<button class="btn-ghost" data-action="shareTotal" title="生成打卡分享圖">'+icon('share',18)+'</button>'+
+    '</div></div>';
+
+  // 任務標頭
+  h += '<div class="between mt14">'+
+    '<span class="mono cyan bold" style="font-size:17px;letter-spacing:.04em">DAILY QUESTS</span>'+
+    '<button class="btn-ghost small" data-action="openNewQuest">＋ 新增任務</button></div>';
+
+  h += '<div class="between small muted mt8"><span>卡片下方顯示當月月曆</span>'+
+    '<label class="switch"><input type="checkbox" data-change="toggleMini" '+(showMini?'checked':'')+'><span class="slider"></span></label></div>';
+
+  if(!quests.length){
+    h += '<div class="panel mt10" style="text-align:center"><div class="bold">暫時沒有任務</div><div class="small muted mt6">點擊「新增任務」建立第一個打卡任務</div></div>';
+  } else {
+    h += '<div class="mt10" style="display:flex;flex-direction:column;gap:12px">';
+    for(const q of quests){
+      const st = todayStatus(q);
+      h += '<div class="panel" style="padding:13px;cursor:pointer" data-action="openQuest" data-id="'+q.id+'">'+
+        '<div class="between"><span class="quest-title">'+esc(q.title)+'</span><span class="pill '+st.cls+'">'+st.text+'</span></div>'+
+        (q.note ? '<div class="small muted mt6" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(q.note)+'</div>' : '')+
+        '<div class="between small mono mt6"><span class="cyan">打卡次數：'+q.dates.length+' 次</span><span style="color:rgba(255,255,255,.75)">連續 '+currentStreak(q)+' 日</span></div>'+
+        (showMini ? '<hr class="divider mt8"><div class="mt6">'+calendarHTML(q, new Date(), true, false)+'</div>' : '')+
+        '</div>';
+    }
+    h += '</div>';
+  }
+
+  h += '<div class="tiny red mt12" style="opacity:.85">CAUTION — 未完成的任務不會自動補回，請親自完成每日挑戰。</div>';
+
+  // 提醒設定放最底
+  h += '<div class="panel mt16"><div class="row small bold">'+icon('bell',16)+' 提醒設定</div>'+
+    '<div class="seg mt10">'+
+      '<button class="'+(reminderMode==='off'?'on':'')+'" data-action="setReminderMode" data-mode="off">關閉</button>'+
+      '<button class="'+(reminderMode==='all'?'on':'')+'" data-action="setReminderMode" data-mode="all">統一</button>'+
+      '<button class="'+(reminderMode==='individual'?'on':'')+'" data-action="setReminderMode" data-mode="individual">獨立</button>'+
+    '</div>';
+  if(reminderMode === 'all'){
+    h += '<div class="between small mt10"><span>全部任務提醒時間</span><input type="time" value="'+minutesToTime(reminderMinutes)+'" data-change="allRemTime"></div>'+
+      '<div class="tiny green mt6">所有任務完成（或設為休息日）後，當晚不再提醒。</div>';
+  }
+  if(reminderMode === 'individual'){
+    if(!quests.length){
+      h += '<div class="tiny muted mt10">沒有任務，請先新增任務再設定獨立提醒。</div>';
+    } else {
+      for(const q of quests){
+        h += '<div class="slim-card mt8"><div class="between small"><span>'+esc(q.title)+'</span>'+
+          '<label class="switch"><input type="checkbox" data-change="qRemToggle" data-id="'+q.id+'" '+(q.reminderOn?'checked':'')+'><span class="slider"></span></label></div>'+
+          (q.reminderOn ? '<div class="between tiny muted mt6"><span>提醒時間</span><input type="time" value="'+minutesToTime(q.reminderMinutes)+'" data-change="qRemTime" data-id="'+q.id+'"></div>' : '')+
+          '</div>';
+      }
+      h += '<div class="tiny green mt6">已打卡或設為休息日的項目，當晚不再提醒。</div>';
+    }
+  }
+  h += '<div class="tiny muted mt10">網頁版提醒需保持 App 開啟（或退至背景未關閉分頁）才會準時檢查；完全關閉瀏覽器後無法保證響鈴。</div>';
+
+  // 備份還原（防止 localStorage 被清除）
+  h += '<hr class="divider mt12"><div class="between small muted"><span>資料備份（防止瀏覽器清除紀錄）</span><div class="row" style="gap:4px">'+
+    '<button class="btn-ghost tiny" data-action="exportBackup">匯出</button>'+
+    '<button class="btn-ghost tiny" data-action="importBackup">匯入</button>'+
+    '<input type="file" id="importFile" accept="application/json,.json" style="display:none" data-change="importFile"></div></div>';
+  h += '</div>';
+  return h;
+}
+
+function minutesToTime(m){ return pad2(Math.floor(m/60)) + ':' + pad2(m%60); }
+function timeToMinutes(t){ const p = String(t).split(':').map(Number); return (p[0]||0)*60 + (p[1]||0); }
+
+function renderDetail(){
+  const q = quests.find(x => x.id === detailId);
+  if(!q) return '<div class="panel">任務已移除。<div class="mt10"><button class="btn btn-outline" data-action="backHome">返回主頁</button></div></div>';
+  const st = todayStatus(q);
+  const lvDone = q.items.filter(isSubDone).length;
+
+  let h = '<button class="back-btn" data-action="backHome">‹ 返回</button>';
+  h += '<div class="panel"><div class="between">'+
+    '<span class="bold" style="font-size:19px">ⓘ &nbsp;QUEST INFO</span>'+
+    '<button class="btn-ghost" data-action="shareSingle" data-id="'+q.id+'" aria-label="分享此任務">'+icon('share',21)+'</button></div>'+
+    '<div class="mt8" style="font-size:26px;font-weight:800;color:var(--cyan)">'+esc(q.title)+'</div>'+
+
+    '<div class="small muted mt12">副標題（原因／現階段目標，可直接修改）</div>'+
+    '<textarea rows="3" class="mt6" data-input="qNote" placeholder="例如：為了健康與體能，本月目標連續二十日……">'+esc(q.note)+'</textarea>'+
+
+    // GOALS
+    '<div class="sub-box mt12"><div class="between">'+
+      '<span class="mono green tiny bold">GOALS</span>'+
+      (q.items.length ? '<span class="mono tiny cyan">今日達成 '+lvDone+' / '+q.items.length+'</span>' : '')+
+      '</div>';
+  for(const item of q.items){
+    const v = item.records[todayKey()] || 0;
+    const done = isSubDone(item);
+    const iconSvg = done ? '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#40f28c"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#04180c" stroke-width="2.5" stroke-linecap="round"/></svg>'
+      : (v > 0 ? '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#59d9ff" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="#59d9ff"/></svg>'
+      : '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/></svg>');
+    let suffix = '';
+    if(item.target > 0) suffix = '/'+numStr(item.target)+esc(item.unit);
+    else if(item.unit) suffix = esc(item.unit);
+
+    h += '<div class="sub-row-item"><div class="row" style="gap:7px">'+
+      '<button data-action="quickItem" data-qid="'+q.id+'" data-iid="'+item.id+'" style="padding:2px">'+iconSvg+'</button>'+
+      '<span class="small '+(done?'green':'')+'" style="max-width:36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(item.title)+'</span>'+
+      '<span class="spacer"></span>'+
+      '<input type="text" inputmode="decimal" style="width:60px;padding:5px 7px;font-size:16px;text-align:right" value="'+(v>0?numStr(v):'')+'" data-change="itemVal" data-iid="'+item.id+'" placeholder="今日值">'+
+      '<span class="tiny muted" style="white-space:nowrap">'+suffix+'</span>'+
+      '<button class="tiny muted" data-action="delItem" data-iid="'+item.id+'" style="padding:4px">✕</button>'+
+      '</div>';
+    if(Object.keys(item.records).length){
+      const recent = Object.keys(item.records).sort().reverse().slice(0,4).map(k => {
+        const shortD = k.slice(5).replace('-','/');
+        return shortD+' '+numStr(item.records[k])+esc(item.unit);
+      }).join(' · ');
+      h += '<div class="tiny muted mt6">近期紀錄：'+recent+'</div>';
+    }
+    h += '</div>';
+  }
+  h += '<div class="mt10" style="display:flex;flex-direction:column;gap:6px">'+
+      '<div class="row" style="gap:6px">'+
+        '<input id="newItemTitle" type="text" placeholder="項目名稱（如：跑步）" style="font-size:16px">'+
+        '<input id="newItemUnit" type="text" placeholder="單位" style="font-size:16px;width:76px;flex:none">'+
+      '</div>'+
+      '<div class="row" style="gap:6px">'+
+        '<input id="newItemTarget" type="text" inputmode="decimal" placeholder="目標值（可留空，如 5）" style="font-size:16px">'+
+        '<button class="btn btn-cyan" style="width:auto;white-space:nowrap;padding:9px 14px;font-size:13px" data-action="addItem" data-id="'+q.id+'">新增項目</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="tiny muted mt8">數值按日期獨立儲存；設有目標值時須達標才顯示綠色剔。點擊圓圈可快速填入目標值。</div>'+
+    '</div>';
+
+  // 統計三欄
+  h += '<div class="row mt14" style="text-align:center">'+
+    '<div style="flex:1"><div class="bold" style="font-size:17px;color:'+st.color+'">'+st.short+'</div><div class="tiny muted">今日狀態</div></div>'+
+    '<div style="flex:1"><div class="bold" style="font-size:17px">'+q.dates.length+' 次</div><div class="tiny muted">累積次數</div></div>'+
+    '<div style="flex:1"><div class="bold cyan" style="font-size:17px">'+currentStreak(q)+' 日</div><div class="tiny muted">連續打卡</div></div>'+
+    '</div>';
+
+  // 打卡與休息按鈕
+  h += '<button class="btn '+(isCheckedToday(q)?'btn-green':'btn-cyan')+' mt12" data-action="toggleCheck" data-id="'+q.id+'">'+
+    (isCheckedToday(q)?'今天已打卡（再次點擊取消）':'今日打卡')+'</button>'+
+    '<button class="btn btn-rest mt8 '+(isRestToday(q)?'active':'')+'" data-action="toggleRest" data-id="'+q.id+'">'+icon('coffee',17)+
+    (isRestToday(q)?'今日休息日（再次點擊取消）':'設為今日休息日')+'</button>';
+  h += '</div>';
+
+  // 月曆與一次性開始日調整
+  const targetMonth = new Date(new Date().getFullYear(), new Date().getMonth() + monthOffset, 1);
+  h += '<div class="panel mt14"><div class="between">'+
+    '<button class="btn-ghost" data-action="prevMonth" style="padding:4px 12px">'+icon('left',20)+'</button>'+
+    '<span class="mono bold">'+targetMonth.getFullYear()+' 年 '+(targetMonth.getMonth()+1)+' 月</span>'+
+    '<button class="btn-ghost" data-action="nextMonth" style="padding:4px 12px">'+icon('right',20)+'</button></div>'+
+    '<div class="mt12">'+calendarHTML(q, targetMonth, false, true)+'</div>'+
+    '<div class="tiny muted mt10">點擊月曆上由開始日至今天的格子，可補設打卡、休息日或清除紀錄。</div>'+
+    '<hr class="divider mt12">';
+
+  if(q.didAdjustStartDate){
+    h += '<div class="between small"><span class="muted">任務開始日</span><span class="row bold small" style="gap:6px">'+zhDateStr(new Date(q.createdAt))+' <span class="gold">'+icon('lock',13)+'</span></span></div>'+
+      '<div class="tiny muted mt6">已使用一次性調整機會，開始日已鎖定。</div>';
+  } else if(showStartAdjuster){
+    h += '<div class="between small"><span>調整開始日</span><input type="date" value="'+draftStartDate+'" max="'+todayKey()+'" data-change="draftStartDate"></div>'+
+      '<div class="between mt10"><button class="btn-ghost small muted" data-action="cancelStartAdj">取消</button>'+
+      '<button class="btn btn-cyan" style="width:auto;padding:8px 13px;font-size:13px" data-action="confirmStartAdj">確認調整（僅一次機會）</button></div>';
+  } else {
+    h += '<div class="between small"><span class="muted">任務開始日</span><span>'+zhDateStr(new Date(q.createdAt))+' <button class="btn-ghost small" data-action="openStartAdj" style="display:inline;padding:4px 8px">調整</button></span></div>'+
+      '<div class="tiny muted mt6">可將開始日向前調整一次（例如補回建立前已開始執行的日期），確認後永久鎖定。</div>';
+  }
+
+  h += '</div><div class="mt16"><button class="btn-danger" data-action="deleteQuest" data-id="'+q.id+'">刪除此任務</button></div>';
+  return h;
+}
+
+function renderAchievements(){
+  const best = computeBestStreak();
+  let h = '<div class="panel"><div class="mono cyan bold" style="font-size:19px">'+icon('trophy',20)+' ACHIEVEMENTS</div>'+
+    '<div class="small muted mt6">歷史最高連續：'+best+' 日（以單一任務計算）</div></div>';
+  h += '<div class="mt12" style="display:flex;flex-direction:column;gap:12px">';
+  for(const a of ACHIEVEMENTS){
+    const unlocked = best >= a.days;
+    const pct = Math.min(100, Math.round(Math.min(best, a.days)/a.days*100));
+    h += '<div class="panel" style="padding:13px;position:relative">'+
+      '<div class="between"><div class="row"><span class="'+(unlocked?'gold':'muted')+'">'+icon(unlocked?'trophy':'lock',20)+'</span>'+
+      '<div><div class="bold small">'+a.title+'</div><div class="tiny cyan">連續打卡 '+a.days+' 日</div></div></div>'+
+      '<span class="tiny bold '+(unlocked?'green':'muted')+'">'+(unlocked?'已達成':'尚差 '+Math.max(0,a.days-best)+' 日')+'</span></div>'+
+      '<div class="progress mt10 '+(unlocked?'gold':'')+'"><div style="width:'+pct+'%"></div></div>'+
+      (unlocked ? '<div style="position:absolute;inset:0;border:1px solid rgba(255,209,77,.55);border-radius:8px;pointer-events:none"></div>' : '')+
+      '</div>';
+  }
+  h += '</div><div class="tiny muted mt12">成就以單一任務的歷史最高連續紀錄計算，達成後永久保留。休息日維持連續紀錄不中斷，但不計入連續日數。</div>';
+  return h;
+}
+
+// ==================== 彈窗 Modal 渲染 ====================
+function renderModal(){
+  const root = $('modal-root');
+  if(!modal){ root.innerHTML = ''; return; }
+  let inner = '';
+  if(modal.type === 'name'){
+    inner = '<div class="mono cyan tiny bold">▲ 系統通知：請輸入玩家名字</div>'+
+      '<div class="small muted mt8">名字將顯示於主頁問候中，其後可隨時更改。</div>'+
+      '<input id="nameInput" type="text" class="mt12" placeholder="玩家名字" value="'+esc(playerName)+'">'+
+      '<div class="row mt14" style="justify-content:flex-end">'+
+      (modal.mandatory ? '' : '<button class="btn-ghost small muted" data-action="closeModal">取消</button>')+
+      '<button class="btn btn-cyan" style="width:auto;padding:10px 20px" data-action="saveName">確認</button></div>';
+  } else if(modal.type === 'newQuest'){
+    inner = '<div class="bold" style="font-size:19px">新增打卡任務</div>'+
+      '<div class="small muted mt12">任務名稱</div><input id="questTitleInput" type="text" class="mt6" placeholder="例如：運動、練習長笛、背單字">'+
+      '<div class="small muted mt12">副標題（原因／現階段目標，其後可修改）</div><textarea id="questNoteInput" rows="3" class="mt6" placeholder="例如：三個月內完成五公里跑步"></textarea>'+
+      '<div class="between mt14"><button class="btn-ghost small muted" data-action="closeModal">取消</button>'+
+      '<button class="btn btn-cyan" style="width:auto;padding:10px 20px" data-action="createQuest">創建</button></div>';
+  } else if(modal.type === 'dayEdit'){
+    const d = dateFromKey(modal.dayKey);
+    inner = '<div class="bold" style="font-size:18px">設定 '+zhDateStr(d)+' 的紀錄</div>'+
+      '<div class="small muted mt6">目前狀態：'+(quests.find(q=>q.id===modal.qid && q.dates.includes(modal.dayKey)) ? '已打卡' : (quests.find(q=>q.id===modal.qid && q.restDates.includes(modal.dayKey)) ? '休息日' : '未處理'))+'</div>'+
+      '<div class="mt12" style="display:flex;flex-direction:column;gap:8px">'+
+      '<button class="btn btn-green" data-action="setDayMode" data-mode="checkin">已打卡（綠色）</button>'+
+      '<button class="btn btn-rest active" data-action="setDayMode" data-mode="rest">休息日（紫色）</button>'+
+      '<button class="btn btn-outline" style="width:100%" data-action="setDayMode" data-mode="clear">清除當日紀錄</button>'+
+      '<button class="btn-ghost muted small mt6" data-action="closeModal">取消</button></div>';
+  } else if(modal.type === 'confirmLockStart'){
+    inner = '<div class="bold" style="font-size:19px">鎖定任務開始日？</div>'+
+      '<div class="small muted mt10">開始日將調整為 <strong class="cyan">'+zhDateStr(dateFromKey(draftStartDate))+'</strong>。每個任務僅有一次調整機會，確認後開始日無法再更改（每日打卡或休息日仍可於月曆修改）。</div>'+
+      '<div class="between mt14"><button class="btn-ghost small muted" data-action="closeModal">取消</button>'+
+      '<button class="btn btn-cyan" style="width:auto;padding:9px 16px" data-action="doLockStart">確認調整並鎖定</button></div>';
+  } else if(modal.type === 'confirmDelete'){
+    inner = '<div class="bold red" style="font-size:18px">刪除此任務？</div>'+
+      '<div class="small muted mt10">所有打卡紀錄與子項目數值將一併刪除，此操作無法復原。</div>'+
+      '<div class="between mt14"><button class="btn-ghost small muted" data-action="closeModal">取消</button>'+
+      '<button class="btn" style="width:auto;background:var(--red);color:#fff;padding:9px 18px" data-action="doDeleteQuest">刪除</button></div>';
+  } else if(modal.type === 'share' && sharePreviewData){
+    inner = '<div class="between"><span class="bold small cyan">'+esc(modal.title || '打卡分享圖')+'</span><button class="btn-ghost small muted" data-action="closeModal">關閉</button></div>'+
+      '<div class="mt10" style="text-align:center;background:#000;border-radius:8px;overflow:hidden"><img src="'+sharePreviewData.dataUrl+'" style="max-width:100%;max-height:52vh;display:block;margin:0 auto"></div>'+
+      '<div class="mt12" style="display:flex;flex-direction:column;gap:8px">'+
+      '<button class="btn btn-cyan" data-action="nativeShare">分享圖片</button>'+
+      '<button class="btn btn-outline" style="width:100%" data-action="downloadShare">下載 PNG 圖片</button>'+
+      '</div><div class="tiny muted mt8">手機點擊「分享圖片」可直接儲存至相片圖庫；電腦可點擊「下載 PNG 圖片」。</div>';
+  }
+  root.innerHTML = '<div class="overlay"><div class="dialog">'+inner+'</div></div>';
+  const focusId = modal.type==='name' ? 'nameInput' : (modal.type==='newQuest' ? 'questTitleInput' : null);
+  if(focusId){ const el = $(focusId); if(el) setTimeout(()=>el.focus(), 60); }
+}
+
+function openModal(m){ modal = m; renderModal(); }
+function closeModal(){ modal = null; renderModal(); }
+
+// ==================== 獎勵通告與音效 ====================
+let audioCtx = null;
+function unlockAudio(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+}
+function playNotes(freqs){
+  if(!audioCtx) return;
+  try{
+    const now = audioCtx.currentTime;
+    freqs.forEach((f, i) => {
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'triangle'; osc.frequency.value = f;
+      const t = now + i * 0.16;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.28, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.16);
+    });
+  }catch(e){}
+}
+
+function checkRewards(beforeEXP, afterEXP){
+  const beforeLv = levelInfo(beforeEXP).level, afterInfo = levelInfo(afterEXP);
+  const newNotices = [];
+  if(afterInfo.level > beforeLv){
+    const oldRank = rankLetter(beforeLv), newRank = rankLetter(afterInfo.level);
+    newNotices.push({isLevelUp:true, title:'級別提升', heading:'LV. '+beforeLv+' → LV. '+afterInfo.level,
+      subtitle: oldRank===newRank ? '持續向更高階段邁進（RANK '+newRank+'）' : '階級晉升：RANK '+oldRank+' 晉升為 RANK '+newRank});
+  }
+  const best = computeBestStreak();
+  for(const a of ACHIEVEMENTS){
+    if(best >= a.days && !unlockedIds.has(a.days)){
+      unlockedIds.add(a.days);
+      newNotices.push({isLevelUp:false, title:'成就達成', heading:a.title, subtitle:'達成連續打卡 '+a.days+' 日'});
+    }
+  }
+  saveUnlocked();
+  noticeQueue.push(...newNotices);
+  showNextNotice();
+}
+
+function showNextNotice(){
+  if(activeNotice || !noticeQueue.length) return;
+  activeNotice = noticeQueue.shift();
+  playNotes(activeNotice.isLevelUp ? [523.25,659.25,783.99,1046.5] : [659.25,880.0,1046.5]);
+  renderReward();
+}
+function renderReward(){
+  const root = $('reward-root');
+  if(!activeNotice){ root.innerHTML = ''; return; }
+  const n = activeNotice, col = n.isLevelUp ? 'var(--cyan)' : 'var(--gold)';
+  root.innerHTML = '<div class="overlay"><div class="reward-dialog '+(n.isLevelUp?'':'ach')+'">'+
+    '<div class="mono tiny bold cyan">▲ SYSTEM NOTIFICATION</div>'+
+    '<div class="mt12" style="display:inline-flex;padding:14px;border-radius:50%;background:'+(n.isLevelUp?'rgba(89,217,255,.2)':'rgba(255,209,77,.2)')+';color:'+col+'">'+
+      icon(n.isLevelUp?'up':'trophy',44)+'</div>'+
+    '<div class="mono small bold mt10" style="color:'+col+'">'+n.title+'</div>'+
+    '<div class="mt6" style="font-size:25px;font-weight:800">'+esc(n.heading)+'</div>'+
+    '<div class="small muted mt8">'+esc(n.subtitle)+'</div>'+
+    '<button class="btn btn-cyan mt16" data-action="dismissReward">確認</button></div></div>';
+}
+function dismissReward(){ activeNotice = null; renderReward(); showNextNotice(); }
+
+// ==================== 分享圖 Canvas 繪製 ====================
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function drawPanel(ctx,x,y,w,h,r){
+  roundRectPath(ctx,x,y,w,h,r);
+  ctx.fillStyle = 'rgba(24,50,102,0.92)'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#59d9ff'; ctx.stroke();
+}
+function wrapCanvasText(ctx, text, x, y, maxW, lineH, maxLines){
+  const chars = Array.from(String(text || ''));
+  let line = '', lines = [];
+  for(const ch of chars){
+    if(ch === '\n'){ lines.push(line); line = ''; continue; }
+    if(ctx.measureText(line+ch).width > maxW){ lines.push(line); line = ch; }
+    else line += ch;
+  }
+  if(line) lines.push(line);
+  if(maxLines && lines.length > maxLines){ lines = lines.slice(0,maxLines); lines[maxLines-1] += '…'; }
+  lines.forEach((l,i)=>ctx.fillText(l, x, y + i*lineH));
+  return lines.length;
+}
+function drawStatBox(ctx,x,y,w,h,val,label){
+  roundRectPath(ctx,x,y,w,h,14); ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#59d9ff'; ctx.font = 'bold 44px -apple-system,"PingFang TC",sans-serif'; ctx.fillText(val, x+w/2, y+54);
+  ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.font = '24px -apple-system,"PingFang TC",sans-serif'; ctx.fillText(label, x+w/2, y+94);
+  ctx.textAlign = 'left';
+}
+function drawCalendarCanvas(ctx, q, x, y, cellW, cellH){
+  const labels = ['日','一','二','三','四','五','六'];
+  ctx.textAlign = 'center'; ctx.font = '22px -apple-system,"PingFang TC",sans-serif';
+  labels.forEach((l,i)=>{ ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(l, x+i*(cellW+8)+cellW/2, y+24); });
+  const now = new Date(), mDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  const offset = mDate.getDay(), days = new Date(mDate.getFullYear(), mDate.getMonth()+1, 0).getDate();
+  const today = startOfDay(now), created = startOfDay(new Date(q.createdAt));
+  const ds = new Set(q.dates), rs = new Set(q.restDates);
+  const totalSlots = offset + days, rows = Math.ceil(totalSlots/7);
+  for(let d=1; d<=days; d++){
+    const dt = new Date(mDate.getFullYear(), mDate.getMonth(), d);
+    const idx = offset + d - 1, col = idx%7, row = Math.floor(idx/7);
+    const cx = x + col*(cellW+8), cy = y + 38 + row*(cellH+10);
+    const k = dayKey(dt), isToday = dt.getTime()===today.getTime();
+    let fill = null, txtCol = 'rgba(255,255,255,.32)';
+    if(ds.has(k)){ fill = '#40f28c'; txtCol = '#04180c'; }
+    else if(rs.has(k)){ fill = '#8c5cf5'; txtCol = '#ffffff'; }
+    else if(dt < today && dt >= created){ fill = '#ff525c'; txtCol = '#ffffff'; }
+    roundRectPath(ctx,cx,cy,cellW,cellH,8);
+    if(fill){ ctx.fillStyle = fill; ctx.fill(); }
+    else { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill(); }
+    if(isToday){ ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
+    ctx.fillStyle = txtCol; ctx.font = 'bold 24px -apple-system,"PingFang TC",sans-serif';
+    ctx.fillText(String(d), cx+cellW/2, cy+cellH/2+8);
+  }
+  ctx.textAlign = 'left';
+  return 38 + rows*(cellH+10);
+}
+function finishShareCanvas(canvas, lastY, title){
+  const out = document.createElement('canvas');
+  out.width = canvas.width; out.height = Math.ceil(lastY + 10);
+  out.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height, 0, 0, out.width, out.height);
+  out.toBlob((blob) => {
+    if(!blob) return;
+    const dataUrl = out.toDataURL('image/png');
+    sharePreviewData = { dataUrl, blob, fileName: '打卡紀錄_'+dayKey(new Date())+'.png' };
+    openModal({type:'share', title});
+  }, 'image/png');
+}
+function drawHeaderCanvas(ctx, label){
+  const g = ctx.createLinearGradient(0,0,0,2800);
+  g.addColorStop(0,'#123a6e'); g.addColorStop(1,'#040d1e');
+  ctx.fillStyle = g; ctx.fillRect(0,0,1080,2800);
+  ctx.fillStyle = '#59d9ff'; ctx.font = 'bold 28px -apple-system,sans-serif'; ctx.fillText('✓  '+label, 76, 108);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '26px -apple-system,sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText(todayText(), 1004, 108); ctx.textAlign = 'left';
+}
+function todayText(){
+  const d = new Date(); return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
+}
+function drawBorderOnHeight(canvas, lastY){
+  // 在裁切前於最終高度畫外框
+}
+
+function makeTotalShareCard(){
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 2800;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0a1e3d'; ctx.fillRect(0,0,1080,2800);
+  drawHeaderCanvas(ctx, 'QUEST RECORD');
+  let y = 180;
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 50px -apple-system,"PingFang TC",sans-serif'; ctx.fillText('每日打卡紀錄', 76, y+40); y += 100;
+
+  const totalAll = quests.reduce((s,q)=>s+q.dates.length, 0);
+  const monthAll = quests.reduce((s,q)=>s+countThisMonth(q.dates), 0);
+  const best = computeBestStreak();
+  drawStatBox(ctx, 76, y, 296, 122, String(totalAll), '累積總次數');
+  drawStatBox(ctx, 392, y, 296, 122, String(monthAll), '本月總次數');
+  drawStatBox(ctx, 708, y, 296, 122, String(best), '最高連續日數');
+  y += 172;
+
+  if(quests.length){
+    ctx.fillStyle = '#59d9ff'; ctx.font = 'bold 26px -apple-system,sans-serif'; ctx.fillText('QUEST LIST', 76, y); y += 36;
+    ctx.font = '27px -apple-system,"PingFang TC",sans-serif';
+    for(const q of quests.slice(0,8)){
+      const st = todayStatus(q);
+      ctx.beginPath(); ctx.arc(90, y-9, 10, 0, Math.PI*2); ctx.fillStyle = st.color; ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      let title = q.title.length > 12 ? q.title.slice(0,12)+'…' : q.title;
+      ctx.fillText(title, 114, y);
+      ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.font = '24px -apple-system,"PingFang TC",sans-serif';
+      ctx.textAlign = 'right'; ctx.fillText(q.dates.length+' 次 · 連續 '+currentStreak(q)+' 日', 1004, y); ctx.textAlign = 'left';
+      ctx.font = '27px -apple-system,"PingFang TC",sans-serif';
+      y += 52;
+    }
+    if(quests.length > 8){ ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '23px -apple-system,"PingFang TC",sans-serif'; ctx.fillText('其餘共 '+quests.length+' 項任務', 114, y); y += 48; }
+    y += 26;
+  }
+
+  ctx.fillStyle = '#ffd14d'; ctx.font = 'bold 28px -apple-system,"PingFang TC",sans-serif'; ctx.fillText('已達成打卡成就', 76, y); y += 44;
+  ctx.fillStyle = '#ffffff'; ctx.font = '28px -apple-system,"PingFang TC",sans-serif';
+  const titles = ACHIEVEMENTS.filter(a=>unlockedIds.has(a.days)).map(a=>a.title).join('　') || '持續累積打卡中';
+  wrapCanvasText(ctx, titles, 76, y, 928, 40, 3); y += 118;
+
+  // 背景遮掉暫用外框邊，畫出精確高度的整張卡
+  const h = y + 20;
+  const tmp = document.createElement('canvas'); tmp.width = c.width; tmp.height = h;
+  const tctx = tmp.getContext('2d');
+  const g = tctx.createLinearGradient(0,0,0,h); g.addColorStop(0,'#123a6e'); g.addColorStop(1,'#040d1e');
+  tctx.fillStyle = g; tctx.fillRect(0,0,c.width,h);
+  tctx.drawImage(c, 0, 0, c.width, h, 0, 0, c.width, h);
+  roundRectPath(tctx, 22, 22, c.width-44, h-44, 20); tctx.lineWidth = 5; tctx.strokeStyle = '#59d9ff'; tctx.stroke();
+  const dataUrl = tmp.toDataURL('image/png');
+  tmp.toBlob((blob)=>{ sharePreviewData = {dataUrl, blob, fileName:'打卡紀錄_'+dayKey(new Date())+'.png'}; openModal({type:'share',title:'打卡分享圖'}); }, 'image/png');
+}
+
+function makeSingleShareCard(q){
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 2800;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0a1e3d'; ctx.fillRect(0,0,1080,2800);
+  drawHeaderCanvas(ctx, 'QUEST RECORD');
+  let y = 180;
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 52px -apple-system,"PingFang TC",sans-serif';
+  wrapCanvasText(ctx, q.title, 76, y+10, 928, 62, 2); y += 108;
+  if(q.note){ ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '26px -apple-system,"PingFang TC",sans-serif'; wrapCanvasText(ctx, q.note, 76, y, 928, 36, 3); y += 100; } else y -= 26;
+
+  drawStatBox(ctx, 76, y, 296, 122, String(q.dates.length), '累積次數');
+  drawStatBox(ctx, 392, y, 296, 122, String(currentStreak(q)), '目前連續日數');
+  drawStatBox(ctx, 708, y, 296, 122, String(maxStreak(q)), '歷史最長連續');
+  y += 176;
+
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px -apple-system,"PingFang TC",sans-serif';
+  const now = new Date();
+  ctx.fillText(now.getFullYear()+' 年 '+(now.getMonth()+1)+' 月', 76, y);
+  ctx.fillStyle = '#59d9ff'; ctx.font = '25px -apple-system,"PingFang TC",sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText('本月已打卡 '+countThisMonth(q.dates)+' 次', 1004, y); ctx.textAlign = 'left';
+  y += 20;
+  const calH = drawCalendarCanvas(ctx, q, 76, y, 124, 64);
+  y += calH + 34;
+  ctx.font = 'bold 28px -apple-system,"PingFang TC",sans-serif'; ctx.textAlign = 'center';
+  const st = todayStatus(q); ctx.fillStyle = st.color; ctx.fillText(st.text, 540, y+10); ctx.textAlign = 'left';
+  y += 44;
+
+  const h = y + 36;
+  const tmp = document.createElement('canvas'); tmp.width = c.width; tmp.height = h;
+  const tctx = tmp.getContext('2d');
+  const g = tctx.createLinearGradient(0,0,0,h); g.addColorStop(0,'#123a6e'); g.addColorStop(1,'#040d1e');
+  tctx.fillStyle = g; tctx.fillRect(0,0,c.width,h);
+  tctx.drawImage(c, 0, 0, c.width, h, 0, 0, c.width, h);
+  roundRectPath(tctx, 22, 22, c.width-44, h-44, 20); tctx.lineWidth = 5; tctx.strokeStyle = '#59d9ff'; tctx.stroke();
+  const dataUrl = tmp.toDataURL('image/png');
+  tmp.toBlob((blob)=>{ sharePreviewData = {dataUrl, blob, fileName:(q.title || '任務')+'_打卡紀錄.png'}; openModal({type:'share',title:'單項打卡分享'}); }, 'image/png');
+}
+
+async function nativeShare(){
+  if(!sharePreviewData || !sharePreviewData.blob) return;
+  const file = new File([sharePreviewData.blob], sharePreviewData.fileName, {type:'image/png'});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:'打卡紀錄'}); return; }catch(e){ if(e.name==='AbortError') return; }
+  }
+  downloadShare();
+}
+function downloadShare(){
+  if(!sharePreviewData) return;
+  const a = document.createElement('a');
+  a.href = sharePreviewData.dataUrl; a.download = sharePreviewData.fileName;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ==================== 提醒檢查（網頁開啟時） ====================
+async function ensureNotifPermission(){
+  if(!('Notification' in window)) return false;
+  if(Notification.permission === 'granted') return true;
+  if(Notification.permission === 'denied') return false;
+  try{ return (await Notification.requestPermission()) === 'granted'; }catch(e){ return false; }
+}
+const firedMap = {};
+function showBanner(title, body){
+  $('banner-root').innerHTML = '<div class="banner"><div class="bold cyan small">'+esc(title)+'</div><div class="mt6">'+esc(body)+'</div></div>';
+  setTimeout(()=>{ $('banner-root').innerHTML = ''; }, 8000);
+}
+function fireReminder(id, title, body){
+  const now = new Date();
+  const fkey = todayKey()+'-'+now.getHours()+':'+now.getMinutes()+'-'+id;
+  if(firedMap[fkey]) return;
+  firedMap[fkey] = true;
+  showBanner(title, body);
+  if('Notification' in window && Notification.permission === 'granted'){
+    try{ new Notification(title, {body}); }catch(e){}
+  }
+}
+function checkReminders(){
+  if(reminderMode === 'off') return;
+  const now = new Date(), curMin = now.getHours()*60 + now.getMinutes();
+  if(reminderMode === 'all' && reminderMinutes === curMin){
+    const remain = quests.filter(q => !isHandledToday(q));
+    if(remain.length) fireReminder('all', 'DAILY QUEST 提醒', '尚有以下任務未完成：'+remain.map(q=>q.title).join('、'));
+  } else if(reminderMode === 'individual'){
+    for(const q of quests){
+      if(q.reminderOn && q.reminderMinutes === curMin && !isHandledToday(q)){
+        fireReminder(q.id, '任務提醒：'+q.title, '請完成「'+q.title+'」的今日打卡，保持連續紀錄。');
+      }
+    }
+  }
+}
+setInterval(checkReminders, 20000);
+
+// ==================== 事件處理 ====================
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  unlockAudio();
+  const act = btn.getAttribute('data-action');
+
+  if(act === 'goHomeTab'){ tab = 'home'; view = 'home'; renderApp(); }
+  else if(act === 'goAchTab'){ tab = 'achievements'; view = 'home'; renderApp(); }
+  else if(act === 'backHome'){ view = 'home'; renderApp(); }
+  else if(act === 'openQuest'){ detailId = btn.dataset.id; view = 'detail'; monthOffset = 0; showStartAdjuster = false; renderApp(); }
+  else if(act === 'editName'){ openModal({type:'name', mandatory:false}); }
+  else if(act === 'saveName'){
+    const inp = $('nameInput');
+    const v = inp ? inp.value.trim() : '';
+    playerName = v || '挑戰者';
+    localStorage.setItem(K.name, playerName);
+    closeModal(); renderApp();
+  }
+  else if(act === 'closeModal'){ closeModal(); }
+  else if(act === 'openNewQuest'){ openModal({type:'newQuest'}); }
+  else if(act === 'createQuest'){
+    const t = ($('questTitleInput')?.value || '').trim();
+    const n = ($('questNoteInput')?.value || '').trim();
+    if(!t) return;
+    quests.push({id:uuid(), title:t, note:n, dates:[], restDates:[], items:[], reminderOn:false, reminderMinutes:21*60, createdAt:new Date().toISOString(), didAdjustStartDate:false});
+    saveQuests(); closeModal(); renderApp();
+  }
+  else if(act === 'setReminderMode'){
+    const m = btn.dataset.mode;
+    reminderMode = m; localStorage.setItem(K.rMode, m);
+    if(m !== 'off'){
+      const ok = await ensureNotifPermission();
+      if(!ok) showBanner('通知權限未開啟', '已啟用頁面內提醒橫額；若需系統彈窗通知，請於系統設定允許通知（手機建議「加入主畫面」後開啟）。');
+    }
+    renderApp();
+  }
+  else if(act === 'shareTotal'){ makeTotalShareCard(); }
+  else if(act === 'shareSingle'){ const q = quests.find(x=>x.id===btn.dataset.id); if(q) makeSingleShareCard(q); }
+  else if(act === 'nativeShare'){ await nativeShare(); }
+  else if(act === 'downloadShare'){ downloadShare(); }
+  else if(act === 'dismissReward'){ dismissReward(); }
+
+  else if(act === 'prevMonth'){ monthOffset--; renderApp(); }
+  else if(act === 'nextMonth'){ monthOffset++; renderApp(); }
+
+  else if(act === 'addItem'){
+    const t = ($('newItemTitle')?.value || '').trim();
+    const u = ($('newItemUnit')?.value || '').trim();
+    const targetRaw = ($('newItemTarget')?.value || '').trim();
+    if(!t) return;
+    const target = Math.max(0, parseFloat(targetRaw) || 0);
+    const q = quests.find(x=>x.id===btn.dataset.id);
+    if(q){ q.items.push({id:uuid(), title:t, unit:u, target, records:{}}); saveQuests(); renderApp(); }
+  }
+  else if(act === 'delItem'){
+    const q = quests.find(x=>x.id===detailId);
+    if(q){ q.items = q.items.filter(i=>i.id!==btn.dataset.iid); saveQuests(); renderApp(); }
+  }
+  else if(act === 'quickItem'){
+    const q = quests.find(x=>x.id===btn.dataset.qid);
+    const item = q && q.items.find(i=>i.id===btn.dataset.iid);
+    if(!item) return;
+    const k = todayKey(), cur = item.records[k] || 0, t = item.target > 0 ? item.target : 1;
+    if(cur >= t) delete item.records[k]; else item.records[k] = t;
+    saveQuests(); renderApp();
+  }
+  else if(act === 'toggleCheck'){
+    const q = quests.find(x=>x.id===btn.dataset.id); if(!q) return;
+    const before = computeTotalEXP(quests), k = todayKey();
+    const i = q.dates.indexOf(k);
+    if(i >= 0) q.dates.splice(i,1); else { q.dates.push(k); q.restDates = q.restDates.filter(d=>d!==k); }
+    saveQuests();
+    const after = computeTotalEXP(quests);
+    renderApp(); checkRewards(before, after);
+  }
+  else if(act === 'toggleRest'){
+    const q = quests.find(x=>x.id===btn.dataset.id); if(!q) return;
+    const before = computeTotalEXP(quests), k = todayKey();
+    const i = q.restDates.indexOf(k);
+    if(i >= 0) q.restDates.splice(i,1); else { q.restDates.push(k); q.dates = q.dates.filter(d=>d!==k); }
+    saveQuests();
+    const after = computeTotalEXP(quests);
+    renderApp(); checkRewards(before, after);
+  }
+  else if(act === 'openDayEdit'){
+    openModal({type:'dayEdit', qid:detailId, dayKey:btn.dataset.key});
+  }
+  else if(act === 'setDayMode'){
+    const q = quests.find(x=>x.id===modal?.qid);
+    if(q){
+      const before = computeTotalEXP(quests), k = modal.dayKey, mode = btn.dataset.mode;
+      q.dates = q.dates.filter(d=>d!==k); q.restDates = q.restDates.filter(d=>d!==k);
+      if(mode === 'checkin') q.dates.push(k); else if(mode === 'rest') q.restDates.push(k);
+      saveQuests(); const after = computeTotalEXP(quests);
+      closeModal(); renderApp(); checkRewards(before, after);
+    }
+  }
+  else if(act === 'openStartAdj'){
+    const q = quests.find(x=>x.id===detailId);
+    if(q){ draftStartDate = dayKey(new Date(q.createdAt)); showStartAdjuster = true; renderApp(); }
+  }
+  else if(act === 'cancelStartAdj'){ showStartAdjuster = false; renderApp(); }
+  else if(act === 'confirmStartAdj'){ openModal({type:'confirmLockStart'}); }
+  else if(act === 'doLockStart'){
+    const q = quests.find(x=>x.id===detailId);
+    if(q && !q.didAdjustStartDate){
+      q.createdAt = dateFromKey(draftStartDate).toISOString();
+      q.didAdjustStartDate = true;
+      saveQuests();
+    }
+    closeModal(); showStartAdjuster = false; renderApp();
+  }
+  else if(act === 'deleteQuest'){ openModal({type:'confirmDelete'}); }
+  else if(act === 'doDeleteQuest'){
+    quests = quests.filter(x=>x.id!==detailId);
+    saveQuests(); closeModal(); view = 'home'; renderApp();
+  }
+  else if(act === 'exportBackup'){
+    const data = JSON.stringify({playerName, quests, reminderMode, reminderMinutes, unlockedIds:Array.from(unlockedIds)}, null, 2);
+    const blob = new Blob([data], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = '打卡資料備份_'+todayKey()+'.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  }
+  else if(act === 'importBackup'){
+    $('importFile')?.click();
+  }
+});
+
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if(t.dataset.input === 'qNote'){
+    const q = quests.find(x=>x.id===detailId);
+    if(q){ q.note = t.value; saveQuests(); }
+  }
+});
+
+document.addEventListener('change', async (e) => {
+  const t = e.target;
+  if(t.dataset.change === 'toggleMini'){ showMini = t.checked; localStorage.setItem(K.mini, showMini ? '1':'0'); renderApp(); }
+  else if(t.dataset.change === 'allRemTime'){
+    reminderMinutes = timeToMinutes(t.value); localStorage.setItem(K.rMin, String(reminderMinutes));
+  }
+  else if(t.dataset.change === 'qRemToggle'){
+    const q = quests.find(x=>x.id===t.dataset.id);
+    if(q){
+      q.reminderOn = t.checked; saveQuests();
+      if(q.reminderOn){ reminderMode = 'individual'; localStorage.setItem(K.rMode, 'individual'); await ensureNotifPermission(); }
+      renderApp();
+    }
+  }
+  else if(t.dataset.change === 'qRemTime'){
+    const q = quests.find(x=>x.id===t.dataset.id);
+    if(q){ q.reminderMinutes = timeToMinutes(t.value); saveQuests(); }
+  }
+  else if(t.dataset.change === 'itemVal'){
+    const q = quests.find(x=>x.id===detailId); if(!q) return;
+    const item = q.items.find(i=>i.id===t.dataset.iid); if(!item) return;
+    const v = parseFloat(t.value.trim());
+    const k = todayKey();
+    if(!t.value.trim() || isNaN(v) || v <= 0) delete item.records[k]; else item.records[k] = v;
+    saveQuests(); renderApp();
+  }
+  else if(t.dataset.change === 'draftStartDate'){
+    draftStartDate = t.value || draftStartDate;
+  }
+  else if(t.dataset.change === 'importFile'){
+    const file = t.files && t.files[0]; if(!file) return;
+    const text = await file.text();
+    try{
+      const d = JSON.parse(text);
+      if(!Array.isArray(d.quests)) throw new Error('格式不正確');
+      quests = d.quests; playerName = d.playerName || playerName;
+      reminderMode = d.reminderMode || 'off'; reminderMinutes = d.reminderMinutes || reminderMinutes;
+      if(Array.isArray(d.unlockedIds)) unlockedIds = new Set(d.unlockedIds);
+      localStorage.setItem(K.name, playerName);
+      localStorage.setItem(K.rMode, reminderMode);
+      localStorage.setItem(K.rMin, String(reminderMinutes));
+      saveQuests(); saveUnlocked(); renderApp();
+      showBanner('資料已還原', '成功匯入備份檔案。');
+    }catch(err){ showBanner('匯入失敗', '檔案格式無法辨識，請選擇本 App 匯出的 JSON 備份檔。'); }
+    t.value = '';
+  }
+});
+
+// 鍵盤 Enter 支援（新增項目、名字視窗）
+document.addEventListener('keydown', (e) => {
+  if(e.key !== 'Enter') return;
+  if(e.target.id === 'nameInput'){ e.preventDefault(); document.querySelector('[data-action="saveName"]')?.click(); }
+  else if(e.target.id === 'questTitleInput'){ e.preventDefault(); document.querySelector('[data-action="createQuest"]')?.click(); }
+  else if(e.target.id === 'newItemTarget' || e.target.id === 'newItemUnit' || e.target.id === 'newItemTitle'){
+    e.preventDefault(); document.querySelector('[data-action="addItem"]')?.click();
+  }
+});
+
+// ==================== 初始化 ====================
+function makeIcons(){
+  // 繪製一個簡潔的箭嘴圖示作 favicon 與 apple-touch-icon（自包含單檔）
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#081c38'; ctx.fillRect(0,0,512,512);
+  ctx.fillStyle = '#59d9ff'; ctx.beginPath(); ctx.arc(256,256,180,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#0b243f';
+  ctx.beginPath(); ctx.moveTo(256,138); ctx.lineTo(366,260); ctx.lineTo(302,260); ctx.lineTo(302,374);
+  ctx.lineTo(210,374); ctx.lineTo(210,260); ctx.lineTo(146,260); ctx.closePath(); ctx.fill();
+  $('appleIcon').href = c.toDataURL('image/png');
+  $('favicon').href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#081c38"/><circle cx="32" cy="32" r="22" fill="#59d9ff"/><path d="M32 16L45 32h-8v14h-10V32h-8z" fill="#0b243f"/></svg>');
+}
+makeIcons();
+
+if(!playerName){ openModal({type:'name', mandatory:true}); }
+renderApp();
+renderModal();
+</script>
+</body>
+</html>
